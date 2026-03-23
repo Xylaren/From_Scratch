@@ -4,10 +4,11 @@
 #include <string.h> 
 
 #define INPUT_LENGTH 1000
-#define CACHE_MEMORY 1200
+#define CACHE_MEMORY 100
 #define INT 1
 #define OPERATOR 0
 #define MAX_TOKENS 100
+
 
 typedef struct {
     int type;
@@ -18,11 +19,10 @@ typedef struct {
 Token tokens[MAX_TOKENS]; 
 
 int current_pos = 0; 
-int CACHE[CACHE_MEMORY];
 int PRIORITY_BIT = 0;
 int token_counter = 0;
 
-bool is_sucess = false;
+bool is_success = false;
 
 void Tokenize(char *input) {
     char c;
@@ -51,33 +51,71 @@ void Tokenize(char *input) {
         }
         token_counter++;
     }
-    is_sucess = true;
+    is_success = true;
 }
 
-void parse(int type){
-    for(int i = 0; i < token_counter; i++){
-        if(tokens[i].type != type && i != 1){
-            printf("Syntax Error: Unexpected Token Type Received. Expected type = [%d] at index [%d] of input stream\n", INT, i);
-        }
-        else if(tokens[1].type != OPERATOR && i == 1){
-            printf("Syntax Error: Unexpected Token Type Received. Expected type = [%d] at index [%d] of input stream\n", INT, i);
+void parse() {
+    for (int i = 0; i < token_counter; i++) {
+        if (i % 2 == 0) 
+        { 
+            if (tokens[i].type != INT) 
+            {
+                printf("Syntax Error: Expected Number at index [%d]\n", i);
+                is_success = false;
+                return;
+            }
+        } 
+        else 
+        { 
+            if (tokens[i].type != OPERATOR) 
+            {
+                printf("Syntax Error: Expected Operator at index [%d]\n", i);
+                is_success = false;
+                return;
+            }
         }
     }
+}
+
+int add(int *a, int *b){
+
+    while (*b != 0){
+        int carry = *a & *b;
+        *a ^= *b;
+        *b = carry << 1;
+    }
+
+    return *a;
+}
+
+void sub(int *a, int *b){
+
+    printf("%d", *a - *b);
 }
 
 void interpreter(char *input) {
     Tokenize(input); 
-    parse(INT);
-    for(int i = 0; i < token_counter; i++){
-        if(tokens[i].type == INT){
-            printf("type = %d   value = %d\n", tokens[i].type, tokens[i].value);
+    parse();
+    if (!is_success) return;
+
+
+    int result = tokens[0].value;
+
+    for (int i = 1; i < token_counter; i += 2) {
+        char op = tokens[i].operator_value;
+        int next_val = tokens[i+1].value;
+
+        if (op == '+') 
+        {
+            result = add(&result, &next_val);
+        } 
+        else if (op == '-') 
+        {
+            result = result - next_val;
         }
-        else if(tokens[i].type == OPERATOR){
-            printf("type = %d   value = %c\n", tokens[i].type, tokens[i].operator_value);
-        }
-        
     }
-    
+
+    printf("Result: %d\n", result);
 }
 
 int main() 
@@ -88,7 +126,7 @@ int main()
         if (fgets(input_buffer, INPUT_LENGTH, stdin) == NULL) break;
         
         interpreter(input_buffer); 
-        if(is_sucess == false){
+        if(is_success == false){
             break;
         }
     }
